@@ -1,0 +1,34 @@
+
+set -e
+
+STAGED_ENV_FILES=$(git diff --cached --name-only -- '.env' '.env.*' | grep -v '\.env\.example$' || true)
+
+if [ -n "$STAGED_ENV_FILES" ]; then
+  echo "❌ Refusing to commit .env file(s):"
+  echo "$STAGED_ENV_FILES"
+  echo ""
+  echo ".env files contain secrets. Use .env.example with placeholders instead."
+  echo "If this is a false positive (e.g. you intentionally want to rewrite history),"
+  echo "commit with --no-verify only after confirming NO real secret is staged:"
+  echo "    git commit --no-verify"
+  exit 1
+fi
+
+STAGED_TEXT=$(git diff --cached --text | grep -E '^\+' || true)
+PATTERNS='JWT_SECRET=|JWT_REFRESH_SECRET=|mongodb(\+srv)?://[a-zA-Z0-9_-]+:[^@]+@'
+if echo "$STAGED_TEXT" | grep -qE "$PATTERNS"; then
+  if ! echo "$STAGED_TEXT" | grep -qE '\.env\.example|placeholder|REPLACE_ME|<.*your_.*>|changeit'; then
+    :
+  fi
+  MATCHES=$(echo "$STAGED_TEXT" | grep -E "$PATTERNS" || true)
+  if [ -n "$MATCHES" ] && ! echo "$MATCHES" | grep -qE 'REPLACE_ME|placeholder|changeit|<.*your_.*>|example'; then
+    echo "❌ Possible secret in staged content (JWT_SECRET / Mongo URI):"
+    echo "$MATCHES"
+    echo ""
+    echo "Move real secrets to .env (gitignored). Re-stage or use --no-verify only"
+    echo "after confirming these are placeholders."
+    exit 1
+  fi
+fi
+
+exit 0
