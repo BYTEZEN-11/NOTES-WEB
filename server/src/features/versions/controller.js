@@ -1,0 +1,15 @@
+'use strict';
+
+const service = require('./service');
+const asyncHandler = require('../../utils/asyncHandler');
+const success = require('../../utils/response');
+
+exports.list = asyncHandler(async (req, res) => {
+  const out = await service.list(req.user._id, req.query);
+  return success(res, 200, 'OK', out);
+});
+
+exports.restore = asyncHandler(async (req, res) => {
+  const note = await service.restore(req.user._id, req.params.id);
+  return success(res, 200, 'Restored', { note });
+});
