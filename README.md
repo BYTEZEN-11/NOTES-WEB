@@ -270,9 +270,9 @@ Open **http://localhost:5000** — Express serves both the API and the built Rea
 
 | Method | Endpoint | Description | Auth Required |
 |--------|----------|-------------|:---:|
-| `POST` | `/auth/register` | Create new account | ❌ |
-| `POST` | `/auth/login` | Login and receive tokens | ❌ |
-| `POST` | `/auth/refresh` | Exchange refresh for new tokens | ❌ |
+| `POST` | `/auth/register` | Create new account | — |
+| `POST` | `/auth/login` | Login and receive tokens | — |
+| `POST` | `/auth/refresh` | Exchange refresh for new tokens | — |
 | `POST` | `/auth/logout` | Blacklist token + bump tokenVersion | ✅ |
 | `GET` | `/auth/me` | Get current authenticated user | ✅ |
 
