@@ -8,6 +8,7 @@ dist/
 build/
 .vite/
 coverage/
+server/uploads/
 
 !.githooks/
 !scripts/
