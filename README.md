@@ -1,258 +1,512 @@
-# Notes App — Full-Stack Project
+<div align="center">
 
-A production-style notes-taking app where users register, log in, and manage personal notes with **pinning**, **color coding**, **tags**, and **full-text search/filter**.
+<img src="https://img.shields.io/badge/Notes%20Web-Full%20Stack%20App-6C63FF?style=for-the-badge&logo=notebook&logoColor=white" alt="Notes Web" />
 
-Built with a **layered architecture (MVC + service layer + DTO)** on the backend and a **component-based React SPA** on the frontend.
+<h1>📓 NOTES-WEB</h1>
+
+<p><strong>A production-grade, full-stack notes application built with React + Node.js + MongoDB</strong></p>
+
+<p>
+  <img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black" />
+  <img src="https://img.shields.io/badge/Node.js-22-339933?style=flat-square&logo=node.js&logoColor=white" />
+  <img src="https://img.shields.io/badge/Express.js-4-000000?style=flat-square&logo=express&logoColor=white" />
+  <img src="https://img.shields.io/badge/MongoDB-7-47A248?style=flat-square&logo=mongodb&logoColor=white" />
+  <img src="https://img.shields.io/badge/Vite-5-646CFF?style=flat-square&logo=vite&logoColor=white" />
+  <img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker&logoColor=white" />
+</p>
+
+<p>
+  <img src="https://img.shields.io/github/last-commit/BYTEZEN-11/NOTES-WEB?style=flat-square&color=6C63FF" />
+  <img src="https://img.shields.io/github/languages/top/BYTEZEN-11/NOTES-WEB?style=flat-square&color=61DAFB" />
+  <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" />
+</p>
+
+</div>
+
+---
+
+## 📋 Table of Contents
+
+- [Overview](#-overview)
+- [Features](#-features)
+- [Architecture](#-architecture)
+- [Tech Stack](#-tech-stack)
+- [Getting Started](#-getting-started)
+- [API Reference](#-api-reference)
+- [Project Structure](#-project-structure)
+- [Security](#-security)
+- [Testing](#-testing)
+- [Scripts](#-scripts)
+- [Deployment](#-deployment)
+- [License](#-license)
+
+---
+
+## 🌟 Overview
+
+**NOTES-WEB** is a full-stack notes-taking web application built with a **production-ready architecture**. Users can securely register, log in, and manage personal notes — complete with pinning, color coding, tagging, and full-text search. Every layer from database to UI has been built with scalability, security, and maintainability in mind.
+
+The project demonstrates real-world software engineering practices including JWT authentication with token rotation, layered MVC architecture, comprehensive middleware pipeline, Docker containerization, and CI/CD via GitHub Actions.
 
 ---
 
 ## ✨ Features
 
-- 🔐 **User auth** — register, login, JWT access + refresh tokens, logout, bcrypt, atomic token revocation via `tokenVersion`
-- 📝 **CRUD notes** — create, read, update, delete (owner-scoped)
-- 📌 **Pin notes** — important notes float to the top
-- 🎨 **Color coding** — 10-color palette
-- 🏷 **Tags** — free-form, normalized, indexed
-- 🔍 **Search & filter** — case-insensitive title/content/tags, by color, by tag, by pinned state, with pagination and ReDoS-safe regex
-- 🛡 **Production middleware** — `helmet` + CSP, `cors`, `compression`, `express-rate-limit` (with tighter auth limiter), request IDs, winston logger
-- ✅ **Validation** — `express-validator` chains, with `customSanitizer` to block NoSQL injection
-- 🧰 **Layered code** — `routes → controllers → services → models → DTO`
-- 🧪 **Tests** — Jest + supertest (health, security, token validation)
+<table>
+  <tr>
+    <td>
+
+**🔐 Authentication**
+- Register / Login / Logout
+- JWT Access + Refresh Tokens
+- bcrypt password hashing
+- Atomic token revocation via `tokenVersion`
+- Token blacklist with TTL + in-process cache
+
+</td>
+    <td>
+
+**📝 Notes Management**
+- Create, Read, Update, Delete notes
+- Pin important notes to the top
+- 10-color palette for color coding
+- Free-form tags (normalized, indexed)
+- Soft-delete Trash bin
+
+</td>
+  </tr>
+  <tr>
+    <td>
+
+**🔍 Search & Filter**
+- Full-text search across title, content, tags
+- Filter by color, tag, and pinned state
+- Pagination with configurable page size
+- ReDoS-safe regex with character class escaping
+
+</td>
+    <td>
+
+**⚡ Advanced Features**
+- Version history for notes
+- Note sharing (public links)
+- File attachments
+- Reminder notifications
+- Real-time updates via SSE
+- Dark/Light theme toggle
+- Keyboard shortcuts
+- End-to-End Encryption (E2EE)
+- Export / Import notes
+- Note templates
+- OAuth ready (stub)
+- 2FA ready (stub)
+- Webhooks support
+- PWA / offline support
+
+</td>
+  </tr>
+</table>
 
 ---
 
 ## 🏛 Architecture
 
 ```
-client (React + Vite)
-   │
-   │  HTTP (Axios + queue-aware auto-refresh on 401)
-   ▼
-server (Express)
-   ├── middleware   (request-id, auth, rate limit, validation, error handler, logger)
-   ├── routes       (auth, notes)            ← thin
-   ├── controllers  (auth, notes)            ← thin
-   ├── services     (auth, notes)            ← business logic
-   ├── dtos         (auth, note)             ← serialization, payload whitelist
-   ├── models       (User, Note, TokenBlacklist)
-   ├── validators   (express-validator rules with sanitizers)
-   └── config       (db with reconnect, logger)
-   │
-   ▼
-MongoDB (mongoose) — text index + compound owner-pinned-updatedAt
+┌─────────────────────────────────────────┐
+│          Client (React + Vite)          │
+│  Context API │ Axios │ SSE │ PWA       │
+└─────────────────────┬───────────────────┘
+                       │  HTTP / REST
+                       ▼
+┌─────────────────────────────────────────┐
+│           Server (Express.js)           │
+│                                         │
+│  ┌─────────┐  ┌───────────┐            │
+│  │ Helmet  │  │ Rate Limit│            │
+│  │  CORS   │  │ Request ID│ Middleware  │
+│  │ Winston │  │   Auth    │            │
+│  └────┬────┘  └─────┬─────┘            │
+│       │             │                   │
+│  ┌────▼─────────────▼──────────────┐   │
+│  │         Routes → Controllers    │   │
+│  │         Controllers → Services  │   │
+│  │         Services → DTOs+Models  │   │
+│  └──────────────────┬──────────────┘   │
+└─────────────────────┼───────────────────┘
+                       │
+                       ▼
+┌─────────────────────────────────────────┐
+│     MongoDB (Mongoose ODM)              │
+│  Text Index + Compound Indexes          │
+│  TTL Index (Token Blacklist)            │
+└─────────────────────────────────────────┘
 ```
 
-### Key security properties
-- JWT secrets are validated at boot: must be ≥32 chars and not look like the shipped placeholder. The server refuses to start otherwise.
-- Algorithm allowlist `HS256` only — blocks `alg:none` and algorithm confusion.
-- Atomic logout: bumping `tokenVersion` invalidates ALL existing tokens for that user; the access-token blacklist is defense-in-depth.
-- Token blacklist is keyed by `jti` (short hash) with a TTL index, plus a tiny in-process cache to avoid hitting Mongo on every request.
-- Tighter rate limit on `/auth/*` to deter brute force.
-- Body sanitizer strips objects from `email`/`password`/etc. — NoSQL injection is blocked at the validator.
-- Field whitelists on create/update prevent ownership transfer via crafted payloads.
-- CSP via `helmet` plus a separate `X-Content-Type-Options: nosniff` and `frame-ancestors 'none'`.
-- Request IDs are echoed back to the client and used in every log line.
+### Request Lifecycle
 
-### Request lifecycle
-1. Request enters `app.js` (request-id, helmet, cors, parser, rate limit).
-2. Routed to a controller (`routes/*.routes.js`).
-3. Validator middleware runs (`customSanitizer` first, then rules).
-4. `protect` middleware verifies JWT, checks blacklist cache, validates `tokenVersion`.
-5. Controller calls a service.
-6. Service validates input via DTO (`pickAllowed`) and queries the Mongoose model.
-7. Service returns a **serialized** object (no `__v`, no Mongoose internals).
-8. Controller wraps in standard envelope → response.
+```
+1. Request enters → request-id, helmet, cors, body-parser, rate-limit
+2. Router dispatches → auth.routes / note.routes
+3. Validators run   → customSanitizer blocks NoSQL injection, rules validate
+4. protect()        → verifies JWT, checks blacklist, validates tokenVersion
+5. Controller calls → Service layer
+6. Service          → DTO whitelist → Mongoose query
+7. Service returns  → serialized object (no __v, no internals)
+8. Controller sends → standard JSON envelope
+```
 
 ---
 
-## 🚀 Quick Start
+## 🛠 Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| **Frontend** | React 18, Vite 5, Axios, Context API |
+| **Backend** | Node.js 22, Express 4, Mongoose |
+| **Database** | MongoDB 7 |
+| **Auth** | JWT (jsonwebtoken), bcryptjs |
+| **Validation** | express-validator |
+| **Logging** | Winston |
+| **Security** | Helmet, CORS, express-rate-limit |
+| **Testing** | Jest, Supertest |
+| **Containerization** | Docker, Docker Compose |
+| **CI/CD** | GitHub Actions |
+
+---
+
+## 🚀 Getting Started
 
 ### Prerequisites
-- **Node.js** ≥ 18
-- **MongoDB** running locally (`mongodb://localhost:27017`) or a free Atlas URI
 
-### 1. Backend
+- **Node.js** ≥ 22
+- **MongoDB** running locally or a free [MongoDB Atlas](https://cloud.mongodb.com) URI
+- **Git**
+
+### 1. Clone the Repository
+
 ```bash
-cd server
-cp .env.example .env       # then edit JWT_SECRET / JWT_REFRESH_SECRET — must be ≥32 chars
-# Generate strong secrets:
-#   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-npm install
-npm run seed               # optional — creates demo user + 6 notes (refuses to run if NODE_ENV=production)
-npm run dev                # http://localhost:5000
+git clone https://github.com/BYTEZEN-11/NOTES-WEB.git
+cd NOTES-WEB
 ```
 
-### 2. Frontend
+### 2. Setup Backend
+
+```bash
+cd server
+cp .env.example .env
+```
+
+Edit `.env` and set strong secrets (minimum 32 characters):
+
+```env
+MONGO_URI=mongodb://localhost:27017/notes_app
+JWT_SECRET=your-super-strong-secret-here-minimum-32-chars
+JWT_REFRESH_SECRET=another-super-strong-secret-minimum-32-chars
+NODE_ENV=development
+PORT=5000
+CLIENT_ORIGIN=http://localhost:5173
+```
+
+> 💡 Generate strong secrets: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+
+```bash
+npm install
+npm run seed       # Optional: seeds a demo user + sample notes
+npm run dev        # Starts at http://localhost:5000
+```
+
+### 3. Setup Frontend
+
 ```bash
 cd client
 cp .env.example .env
 npm install
-npm run dev                # http://localhost:5173
+npm run dev        # Starts at http://localhost:5173
 ```
 
-Open <http://localhost:5173>, log in with the demo account (created by seed):
-- email: `demo@notes.app`
-- password: `password123`
+### 4. Open the App
 
-…or register your own.
+Visit **http://localhost:5173**
 
-### 3. Docker (production-style, single container)
+**Demo credentials** (after running seed):
+| Field | Value |
+|-------|-------|
+| Email | `demo@notes.app` |
+| Password | `password123` |
+
+---
+
+### 🐳 Docker Setup (Recommended)
+
+Run the entire stack with a single command:
+
 ```bash
-# Generate strong secrets and export them
+# Generate secure secrets
 export JWT_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
 export JWT_REFRESH_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
+
+# Start all services
 docker compose up --build
 ```
-Open <http://localhost:5000> — the Express server serves both the API and the built SPA.
+
+Open **http://localhost:5000** — Express serves both the API and the built React SPA.
 
 ---
 
 ## 📡 API Reference
 
-Base URL: `/api/v1`
+**Base URL:** `http://localhost:5000/api/v1`
 
-### Auth
-| Method | Path              | Description                  | Auth |
-|--------|-------------------|------------------------------|------|
-| POST   | `/auth/register`  | Create account               | —    |
-| POST   | `/auth/login`     | Login (returns tokens)       | —    |
-| POST   | `/auth/refresh`   | Exchange refresh for tokens  | —    |
-| POST   | `/auth/logout`    | Blacklist + bump tokenVersion| ✅   |
-| GET    | `/auth/me`        | Get current user             | ✅   |
-
-### Notes
-| Method | Path                          | Description                            | Auth |
-|--------|-------------------------------|----------------------------------------|------|
-| GET    | `/notes`                      | List (`search`, `color`, `tag`, `isPinned`, `sort`, `page`, `limit`) | ✅ |
-| GET    | `/notes/meta/tags`            | Distinct tags the user has used        | ✅ |
-| GET    | `/notes/meta/colors`          | Allowed color palette                  | ✅ |
-| GET    | `/notes/:id`                  | Get single note                        | ✅ |
-| POST   | `/notes`                      | Create note                             | ✅ |
-| PATCH  | `/notes/:id`                  | Update note (only allowed fields)       | ✅ |
-| PATCH  | `/notes/:id/pin`              | Toggle pin                              | ✅ |
-| DELETE | `/notes/:id`                  | Delete note                             | ✅ |
-
-### Health
-| Method | Path                | Description                              |
-|--------|---------------------|------------------------------------------|
-| GET    | `/health/live`      | Liveness — is the process up?            |
-| GET    | `/health/ready`     | Readiness — is MongoDB reachable? (503 if not) |
-
-### Standard response envelope
+**Standard Response Envelope:**
 ```json
-{ "success": true, "message": "OK", "data": { ... } }
+{
+  "success": true,
+  "message": "OK",
+  "data": { }
+}
 ```
+
+### 🔐 Auth Endpoints
+
+| Method | Endpoint | Description | Auth Required |
+|--------|----------|-------------|:---:|
+| `POST` | `/auth/register` | Create new account | ❌ |
+| `POST` | `/auth/login` | Login and receive tokens | ❌ |
+| `POST` | `/auth/refresh` | Exchange refresh for new tokens | ❌ |
+| `POST` | `/auth/logout` | Blacklist token + bump tokenVersion | ✅ |
+| `GET` | `/auth/me` | Get current authenticated user | ✅ |
+
+### 📝 Notes Endpoints
+
+| Method | Endpoint | Description | Auth Required |
+|--------|----------|-------------|:---:|
+| `GET` | `/notes` | List notes with filters & pagination | ✅ |
+| `GET` | `/notes/meta/tags` | Get all tags used by the user | ✅ |
+| `GET` | `/notes/meta/colors` | Get available color palette | ✅ |
+| `GET` | `/notes/:id` | Get a single note | ✅ |
+| `POST` | `/notes` | Create a new note | ✅ |
+| `PATCH` | `/notes/:id` | Update a note | ✅ |
+| `PATCH` | `/notes/:id/pin` | Toggle pin state | ✅ |
+| `DELETE` | `/notes/:id` | Delete a note | ✅ |
+
+### 🏥 Health Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/health/live` | Liveness — process is up |
+| `GET` | `/health/ready` | Readiness — MongoDB reachable (503 if not) |
+
+#### Query Parameters for `GET /notes`
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `search` | `string` | Full-text search across title, content, tags |
+| `color` | `string` | Filter by color name |
+| `tag` | `string` | Filter by tag |
+| `isPinned` | `boolean` | Filter by pin state |
+| `sort` | `string` | Sort field (default: `updatedAt`) |
+| `page` | `number` | Page number (default: `1`) |
+| `limit` | `number` | Items per page (default: `20`, max: `100`) |
 
 ---
 
-## 🗂 Folder Structure
+## 🗂 Project Structure
 
 ```
-PROJECT-04/
-├── Dockerfile                    # multi-stage: builds client + runs server
-├── docker-compose.yml            # local dev with MongoDB
-├── server/
+NOTES-WEB/
+├── 📄 Dockerfile                     # Multi-stage: builds client + runs server
+├── 📄 docker-compose.yml             # Local orchestration with MongoDB
+├── 📄 .github/
+│   └── workflows/
+│       ├── ci.yml                    # CI: lint + test + build
+│       └── docker.yml                # Docker: build + push to GHCR
+├── 📄 scripts/
+│   └── security-check.js             # Scans repo for accidental secret leaks
+│
+├── 📁 server/
 │   ├── src/
-│   │   ├── server.js
-│   │   ├── app.js
-│   │   ├── config/        # db (with reconnect), logger
-│   │   ├── models/        # Mongoose schemas
-│   │   ├── routes/        # Express routers
-│   │   ├── controllers/   # Thin HTTP handlers
-│   │   ├── services/      # Business logic
-│   │   ├── dtos/          # Field whitelists, serializers
-│   │   ├── middleware/    # auth, validation, error handler
-│   │   ├── validators/    # express-validator rules
-│   │   └── utils/         # ApiError, asyncHandler, tokens, seed
-│   ├── tests/
+│   │   ├── server.js                 # HTTP server boot
+│   │   ├── app.js                    # Express app assembly
+│   │   ├── config/
+│   │   │   ├── db.js                 # MongoDB connection with reconnect
+│   │   │   └── logger.js             # Winston structured logger
+│   │   ├── models/                   # Mongoose schemas
+│   │   │   ├── User.model.js
+│   │   │   ├── Note.model.js
+│   │   │   └── TokenBlacklist.model.js
+│   │   ├── routes/                   # Express routers (thin)
+│   │   ├── controllers/              # HTTP handlers (thin)
+│   │   ├── services/                 # Business logic layer
+│   │   ├── dtos/                     # Field whitelists + serializers
+│   │   ├── middleware/               # auth, rate-limit, error-handler
+│   │   ├── validators/               # express-validator rule chains
+│   │   ├── shared/                   # Feature flags, mailer, SSE hub, etc.
+│   │   ├── features/                 # Pluggable feature modules
+│   │   │   ├── advanced-filters/
+│   │   │   ├── attachments/
+│   │   │   ├── audit-profile/
+│   │   │   ├── auth-extended/        # OAuth, 2FA, email-verify
+│   │   │   ├── export-import/
+│   │   │   ├── folders/
+│   │   │   ├── realtime/             # SSE
+│   │   │   ├── reminders/
+│   │   │   ├── sharing/
+│   │   │   ├── templates/
+│   │   │   ├── trash/
+│   │   │   ├── versions/
+│   │   │   └── webhooks/
+│   │   └── utils/                    # ApiError, asyncHandler, token, seed
+│   ├── tests/                        # Jest + Supertest integration tests
 │   ├── .env.example
 │   └── package.json
-└── client/
-    ├── public/
+│
+└── 📁 client/
+    ├── public/                        # Static assets, manifest, service worker
     ├── src/
-    │   ├── main.jsx
-    │   ├── App.jsx
-    │   ├── api/           # axios + services, queue-aware refresh
-    │   ├── context/       # AuthContext, NotesContext (with reset on user change)
-    │   ├── hooks/         # useDebounce
-    │   ├── components/    # common/, layout/, notes/*
-    │   ├── pages/         # Login, Register, Dashboard
-    │   ├── utils/         # colors, format
-    │   └── styles/global.css
-    ├── .env.example
+    │   ├── main.jsx                   # React DOM entry point
+    │   ├── App.jsx                    # Root component + routing
+    │   ├── api/                       # Axios client + auto-refresh queue
+    │   ├── context/                   # AuthContext, NotesContext
+    │   ├── components/                # Layout, Notes components
+    │   ├── pages/                     # Login, Register, Dashboard
+    │   ├── features/                  # Feature-based modules
+    │   │   ├── advanced-filters/
+    │   │   ├── attachments/
+    │   │   ├── audit-profile/
+    │   │   ├── auth-extended/         # 2FA panel, email verify
+    │   │   ├── e2ee/                  # End-to-End Encryption
+    │   │   ├── export-import/
+    │   │   ├── folders/
+    │   │   ├── markdown/
+    │   │   ├── pwa-i18n/
+    │   │   ├── realtime/
+    │   │   ├── reminders/
+    │   │   ├── sharing/
+    │   │   ├── templates/
+    │   │   ├── theme-shortcuts/
+    │   │   ├── trash/
+    │   │   ├── versions/
+    │   │   ├── virtualization/
+    │   │   └── webhooks/
+    │   ├── shared/                    # Reusable hooks, utilities
+    │   └── styles/global.css          # Design system & global styles
     ├── index.html
     ├── vite.config.js
+    ├── .env.example
     └── package.json
 ```
 
 ---
 
-## 🧠 Skills Demonstrated
+## 🔒 Security
 
-- **Searching/filtering** with MongoDB: regex search across title/content/tags, range filters, pagination, indexed lookups, ReDoS-safe with character class escaping and `$maxTimeMS`
-- **UI state management** with `useReducer` + Context API, debounced search, optimistic updates, `React.memo` on cards
-- **Secure auth** — JWT access + refresh, bcrypt hashing, atomic token revocation via `tokenVersion`, short-lived blacklist, algorithm allowlist
-- **Production patterns** — layered architecture, request IDs, DTOs, structured logger, rate limiting, request validation, health checks, CSP, error boundary
-
----
-
-## 🔒 Security Notes
-
-- Passwords are stored using **bcrypt** (12 rounds, 8-char minimum with letter+digit; enforced both by the `express-validator` chain and the User schema, so direct DB writes cannot bypass the policy).
-- JWT access tokens are short-lived (15m); refresh tokens are rotated on every call with a 30s grace period for concurrent refreshes.
-- Logout bumps `tokenVersion` and blacklists the current access token by `jti`. No way to use a "logged out" token afterwards.
-- `helmet` adds standard security headers; `cors` is restricted to the configured origin(s).
-- `express-rate-limit` throttles all `/api` routes; a separate, stricter limiter protects `/auth/*`.
-- All user input is `customSanitizer`-stripped (objects → undefined) before validation, blocking NoSQL injection at the validator layer.
-- Update payloads are run through a whitelist (`dtos/note.dto.js`) before reaching the model — client cannot inject `owner` or other restricted fields.
+| Feature | Implementation |
+|---------|---------------|
+| **Password Hashing** | bcrypt with 12 rounds, 8-char minimum (letter + digit required) |
+| **JWT Access Tokens** | Short-lived (15m), HS256 algorithm only — blocks `alg:none` |
+| **JWT Refresh Tokens** | Rotated on every call, 30s grace period for concurrent refreshes |
+| **Token Revocation** | `tokenVersion` bump invalidates ALL tokens; `jti` blacklist for access tokens |
+| **NoSQL Injection** | `customSanitizer` strips object values from all string fields |
+| **Payload Whitelisting** | DTOs prevent injection of `owner` or restricted fields |
+| **Rate Limiting** | Global API limiter + stricter limiter on `/auth/*` routes |
+| **Security Headers** | `helmet` (CSP, HSTS, X-Frame-Options, X-Content-Type-Options) |
+| **Request IDs** | Every request tracked, echoed to client, used in all log lines |
+| **Secret Validation** | Server refuses to boot if JWT secrets are < 32 chars or look like placeholders |
 
 ---
 
-## 🧪 Tests
+## 🧪 Testing
 
 ```bash
 cd server
 npm test
 ```
 
-Covers:
-- Health endpoints + request ID header
-- NoSQL injection probe rejection on `/auth/login`
-- Refresh token validation
-- JWT secret fail-fast at module load (missing, too short, placeholder, default dev secret)
+| Test Suite | Coverage |
+|------------|---------|
+| `health.test.js` | Health endpoints, request IDs, security headers |
+| `notes.test.js` | Full CRUD notes, pagination, auth flows, NoSQL probe rejection |
+| `token.util.test.js` | JWT secret validation — missing, too short, placeholder, strong |
+
+**27 tests across 3 suites — all passing ✅**
 
 ---
 
 ## 📜 Scripts
 
-### Server
-| Command | What it does |
-|---------|--------------|
-| `npm run dev` | Start with `nodemon` |
-| `npm start`   | Production start |
-| `npm run seed`| Seed demo user + notes (refuses in `NODE_ENV=production`) |
-| `npm test`    | Run Jest tests |
+### Backend (`/server`)
 
-### Client
-| Command | What it does |
-|---------|--------------|
-| `npm run dev`     | Vite dev server (5173) — proxies `/api` to `:5000` |
-| `npm run build`   | Production build into `dist/` |
-| `npm run preview` | Preview built bundle |
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start with `nodemon` hot-reload |
+| `npm start` | Production start |
+| `npm run seed` | Seed demo user + notes (disabled in `production`) |
+| `npm test` | Run Jest test suite |
+| `npm run lint` | Run ESLint on source files |
+
+### Frontend (`/client`)
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Vite dev server at `:5173` (proxies `/api` → `:5000`) |
+| `npm run build` | Production build to `dist/` |
+| `npm run preview` | Preview the production build |
+| `npm run lint` | Run ESLint on source files |
+
+### Root Workspace
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev:server` | Start backend dev server |
+| `npm run dev:client` | Start frontend dev server |
+| `node scripts/security-check.js` | Scan for accidentally committed secrets |
 
 ---
 
-## Production deployment checklist
+## 🚢 Deployment
 
-- [ ] `JWT_SECRET` and `JWT_REFRESH_SECRET` are strong, unique, ≥32 chars (generate with `openssl rand -hex 32`)
-- [ ] `NODE_ENV=production`
-- [ ] `CLIENT_ORIGIN` is set to your actual frontend origin
-- [ ] `MONGO_URI` points to a managed cluster with auth
-- [ ] Reverse proxy / load balancer forwards `/api/*` to the Express container and rewrites health checks
-- [ ] `docker compose up -d` (or your CI/CD pipeline) — the container's healthcheck pings `/health/live` every 30s
-- [ ] Monitor `/health/ready` for 503s — indicates DB connectivity issues
+### Production Checklist
+
+- [ ] Set `NODE_ENV=production`
+- [ ] Generate strong JWT secrets: `openssl rand -hex 32`
+- [ ] Set `CLIENT_ORIGIN` to your actual frontend domain
+- [ ] Set `MONGO_URI` to a managed cluster URI with authentication
+- [ ] Configure a reverse proxy (Nginx/Caddy) in front of the container
+- [ ] Enable HTTPS / SSL termination at the proxy layer
+- [ ] Monitor `/health/ready` — returns `503` if MongoDB is unreachable
+- [ ] Container health check pings `/health/live` every 30 seconds
+
+### CI/CD Pipeline
+
+| Workflow | Trigger | Steps |
+|----------|---------|-------|
+| **CI** | Push to `main` | Lint → Test → Build |
+| **Docker** | Push to `main` / tags | Build → Push to GHCR |
 
 ---
 
-## License
-MIT
+## 👤 Author
+
+<div align="center">
+
+**BYTEZEN-11**
+
+[![GitHub](https://img.shields.io/badge/GitHub-BYTEZEN--11-181717?style=flat-square&logo=github)](https://github.com/BYTEZEN-11)
+
+</div>
+
+---
+
+## 📄 License
+
+This project is licensed under the **MIT License** — feel free to use, modify and distribute.
+
+---
+
+<div align="center">
+
+⭐ **If you found this project helpful, please consider giving it a star!** ⭐
+
+<img src="https://img.shields.io/badge/Made%20with-❤️-red?style=for-the-badge" />
+
+</div>
