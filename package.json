@@ -5,7 +5,7 @@
   "description": "Production-level full-stack Notes app (React + Express + MongoDB)",
   "workspaces": ["client", "server"],
   "engines": {
-    "node": ">=20.0.0 <21"
+    "node": ">=18.0.0"
   },
   "scripts": {
     "install:all": "npm install --workspaces --include-workspace-root",

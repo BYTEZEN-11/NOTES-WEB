@@ -2,10 +2,11 @@ services:
   - type: web
     name: notes-app-backend
     env: node
-    region: oregon
+    region: singapore
     plan: free
-    buildCommand: cd server && npm install
-    startCommand: cd server && npm start
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
     healthCheckPath: /api/v1/health
     envVars:
       - key: NODE_ENV
