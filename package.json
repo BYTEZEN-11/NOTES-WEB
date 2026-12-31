@@ -1,0 +1,17 @@
+{
+  "name": "notes-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Production-level full-stack Notes app (React + Express + MongoDB)",
+  "workspaces": ["client", "server"],
+  "engines": {
+    "node": ">=20.0.0 <21"
+  },
+  "scripts": {
+    "install:all": "npm install --workspaces --include-workspace-root",
+    "dev:server": "npm --workspace server run dev",
+    "dev:client": "npm --workspace client run dev",
+    "seed": "npm --workspace server run seed",
+    "build:client": "npm --workspace client run build"
+  }
+}
